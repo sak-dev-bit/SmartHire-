@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  # Database Service with pgVector Pre-installed
+  pgvector:
+    image: ankane/pgvector:v0.5.1
+    container_name: smarthire-pgvector
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: smarthire
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - smarthire-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d smarthire"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Python RAG FastAPI Service
+  rag-service-python:
+    build:
+      context: ../rag-service-python
+      dockerfile: Dockerfile
+    container_name: smarthire-rag
+    ports:
+      - "8000:8000"
+    environment:
+      # Connects using the internal Docker network hostname 'pgvector'
+      - DATABASE_URL=postgresql+psycopg2://user:password@pgvector:5432/smarthire
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-} # Optional pass-through if testing non-local LLM
+    depends_on:
+      pgvector:
+        condition: service_healthy
+    networks:
+      - smarthire-net
+
+  # NestJS Backend API
+  backend-nestjs:
+    build: 
+      context: ../backend-nestjs
+      dockerfile: Dockerfile
+    container_name: smarthire-nestjs
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      # Connects using the internal Docker network hostname 'rag-service-python'
+      - RAG_SERVICE_URL=http://rag-service-python:8000
+      - JWT_SECRET=super_secret_smarthire_key
+    depends_on:
+      - rag-service-python
+    networks:
+      - smarthire-net
+
+volumes:
+  pgdata:
+    name: smarthire-pgdata
+
+networks:
+  smarthire-net:
+    driver: bridge

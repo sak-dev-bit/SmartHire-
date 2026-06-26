@@ -1,0 +1,32 @@
+# General
+.DS_Store
+.env
+.env.*
+*.log
+.idea/
+.vscode/
+
+# Node (NestJS)
+node_modules/
+dist/
+coverage/
+.npm
+*.tsbuildinfo
+.eslintcache
+
+# Python (RAG Service)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.tox/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Data
+data/*
+!data/.gitkeep
